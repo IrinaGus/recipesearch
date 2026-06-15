@@ -1,0 +1,185 @@
+<script setup lang="ts">
+	import { useDebounceFn } from '@vueuse/core'
+	import type { TRecipeSearchHit } from '#shared/types'
+	import type { TResponse as TSearchResponse } from '#shared/types/api/recipes/index.get'
+
+
+	// USE
+	const { t } = useAnI18n()
+
+
+	// DATA
+	const query = ref('')
+	const hits = ref<TRecipeSearchHit[]>([])
+	const count = ref(0)
+	const loading = ref(false)
+	const searched = ref(false)
+
+
+	// METHODS
+	const run = async () => {
+		const q = query.value.trim()
+
+		if (!q) {
+			hits.value = []
+			count.value = 0
+			searched.value = false
+			return
+		}
+
+		loading.value = true
+
+		try {
+			const res = await api<TSearchResponse>('/api/recipes', { query: { q } })
+			hits.value = res.hits
+			count.value = res.count
+			searched.value = true
+		} finally {
+			loading.value = false
+		}
+	}
+
+	const debouncedRun = useDebounceFn(run, 250)
+
+
+	// WATCHES
+	watch(query, debouncedRun)
+</script>
+
+<template>
+	<section class="search -section">
+		<div class="search__inner -container">
+			<div class="search__hero">
+				<span class="-eyebrow">{{ t('AppName') }}</span>
+				<h1 class="search__title">{{ t('Tagline') }}</h1>
+			</div>
+
+			<form class="search__bar" @submit.prevent="run">
+				<Icon name="heroicons:magnifying-glass" class="search__icon" />
+
+				<input
+					v-model="query"
+					class="search__field"
+					type="search"
+					:placeholder="t('SearchPlaceholder')"
+					autocomplete="off"
+				/>
+
+				<span v-if="loading" class="search__spinner" />
+			</form>
+
+			<div v-if="searched" class="search__results">
+				<p v-if="count" class="search__meta">{{ t('ResultsFor') }} “{{ query.trim() }}”</p>
+
+				<div v-if="hits.length" class="search__grid">
+					<PagesSearchResultCard
+						v-for="hit in hits"
+						:key="hit.id"
+						:hit="hit"
+					/>
+				</div>
+
+				<p v-else class="search__empty">{{ t('NoResults') }}</p>
+			</div>
+		</div>
+	</section>
+</template>
+
+<style scoped>
+	.search__inner {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 28px;
+	}
+
+	.search__hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+		text-align: center;
+		margin-top: 24px;
+	}
+
+	.search__title {
+		max-width: 16ch;
+	}
+
+	.search__bar {
+		position: relative;
+		display: flex;
+		align-items: center;
+		width: 100%;
+		max-width: 640px;
+		background: var(--Color-White);
+		border: 1px solid var(--Color-Border);
+		border-radius: var(--Radius-Pill);
+		padding: 4px 20px;
+		box-shadow: var(--Shadow-Sm);
+		transition: border-color var(--Transition-Base), box-shadow var(--Transition-Base);
+
+		&:focus-within {
+			border-color: var(--Color-Orange);
+			box-shadow: 0 0 0 3px var(--Color-PeachLight);
+		}
+	}
+
+	.search__icon {
+		font-size: 22px;
+		color: var(--Color-TextLight);
+		flex-shrink: 0;
+	}
+
+	.search__field {
+		flex: 1;
+		padding: 16px 12px;
+		border: 0;
+		background: transparent;
+		font-size: 17px;
+		color: var(--Color-Text);
+		outline: 0;
+
+		&::placeholder {
+			color: var(--Color-TextLight);
+			opacity: 0.7;
+		}
+	}
+
+	.search__spinner {
+		width: 16px;
+		height: 16px;
+		border: 2px solid var(--Color-Orange);
+		border-right-color: transparent;
+		border-radius: 50%;
+		animation: spin 0.7s linear infinite;
+		flex-shrink: 0;
+	}
+
+	.search__results {
+		width: 100%;
+	}
+
+	.search__meta {
+		font-size: 14px;
+		color: var(--Color-TextLight);
+		margin-bottom: 18px;
+	}
+
+	.search__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+		gap: 20px;
+	}
+
+	.search__empty {
+		text-align: center;
+		font-size: 16px;
+		color: var(--Color-TextLight);
+		padding: 40px 0;
+	}
+
+	@keyframes spin {
+		to { transform: rotate(360deg); }
+	}
+</style>

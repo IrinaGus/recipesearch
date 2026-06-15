@@ -1,0 +1,25 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: recipesearch-mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    container_name: recipesearch-meili
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${NUXT_MEILI_KEY:-dev_master_key_change_me}
+      MEILI_ENV: development
+    ports:
+      - '7700:7700'
+    volumes:
+      - meili-data:/meili_data
+
+volumes:
+  mongo-data:
+  meili-data:
