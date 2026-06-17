@@ -31,7 +31,7 @@
 
 <template>
 	<div class="card --card">
-		<NuxtLink :to="`/recipe/${props.item.recipe_id}`" class="card__photo">
+		<NuxtLink :to="`/recipe/${props.item.recipe_id}?from=saved`" class="card__photo">
 			<NuxtImg
 				v-if="props.item.recipe?.photos?.length"
 				:src="props.item.recipe.photos[0]"
@@ -46,7 +46,7 @@
 
 		<div class="card__body">
 			<div class="card__head">
-				<NuxtLink :to="`/recipe/${props.item.recipe_id}`" class="card__title">
+				<NuxtLink :to="`/recipe/${props.item.recipe_id}?from=saved`" class="card__title">
 					{{ props.item.recipe?.title }}
 				</NuxtLink>
 				<button type="button" class="card__remove" :title="t('Unsave')" @click="remove">

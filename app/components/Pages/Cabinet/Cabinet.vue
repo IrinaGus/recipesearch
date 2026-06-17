@@ -4,12 +4,26 @@
 
 	// USE
 	const { t } = useAnI18n()
+	const route = useRoute()
+	const router = useRouter()
 	const saved = useSaved()
 
 
 	// DATA
-	const tab = ref<'mine' | 'saved'>('mine')
 	const mine = ref<TRecipe[]>([])
+
+
+	// COMPUTED
+	const tab = computed<'mine' | 'saved'>({
+		get: () => route.query.tab === 'saved' ? 'saved' : 'mine',
+		set: value => router.replace({ query: { tab: value } })
+	})
+
+
+	// EVENTS
+	onMounted(() => {
+		if (!route.query.tab) router.replace({ query: { tab: 'mine' } })
+	})
 
 
 	// INIT
@@ -22,7 +36,7 @@
 		<div class="cabinet__inner -container">
 			<header class="cabinet__head">
 				<h1 class="cabinet__title">{{ t('MyCabinet') }}</h1>
-				<UIButton to="/recipe/new" variant="orange">
+				<UIButton v-if="tab === 'mine'" to="/recipe/new" variant="orange">
 					<Icon name="heroicons:plus" />
 					{{ t('AddRecipe') }}
 				</UIButton>

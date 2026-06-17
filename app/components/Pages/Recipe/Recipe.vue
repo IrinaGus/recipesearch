@@ -1,5 +1,4 @@
 <script setup lang="ts">
-	import { useDebounceFn } from '@vueuse/core'
 	import type { TRecipe } from '#shared/types'
 
 
@@ -18,6 +17,9 @@
 
 	const loading = ref(false)
 	const notes = ref('')
+	const editingNotes = ref(false)
+	const lightboxOpen = ref(false)
+	const lightboxIndex = ref(0)
 
 
 	// METHODS
@@ -37,10 +39,10 @@
 		}
 	}
 
-	const saveNotes = useDebounceFn(async () => {
-		if (!saved.isSaved(id.value)) return
-		await saved.updateNotes(id.value, notes.value)
-	}, 600)
+	const confirmNotes = async () => {
+		if (saved.isSaved(id.value)) await saved.updateNotes(id.value, notes.value)
+		editingNotes.value = false
+	}
 
 	const remove = async () => {
 		loading.value = true
@@ -53,6 +55,11 @@
 		}
 	}
 
+	const openLightbox = (index: number) => {
+		lightboxIndex.value = index
+		lightboxOpen.value = true
+	}
+
 
 	// COMPUTED
 	const id = computed(() => route.params.id as string)
@@ -62,6 +69,18 @@
 	const isSaved = computed(() => saved.isSaved(id.value))
 
 	const currentSaved = computed(() => saved.items.value.find(s => s.recipe_id === id.value))
+
+	const backTo = computed(() => {
+		// Явный источник перехода имеет приоритет
+		if (route.query.from === 'saved') return '/cabinet?tab=saved'
+		if (route.query.from === 'mine') return '/cabinet?tab=mine'
+
+		// Иначе ориентируемся на состояние рецепта (открыт по прямой ссылке/из поиска)
+		if (isSaved.value) return '/cabinet?tab=saved'
+		if (isAuthor.value) return '/cabinet?tab=mine'
+
+		return '/search'
+	})
 
 
 	// INIT
@@ -78,87 +97,130 @@
 <template>
 	<article v-if="recipe.data" class="recipe -section">
 		<div class="recipe__inner -container">
-			<NuxtLink to="/search" class="recipe__back">
+			<NuxtLink :to="backTo" class="recipe__back">
 				<Icon name="heroicons:arrow-left" />
 				{{ t('Back') }}
 			</NuxtLink>
 
-			<header class="recipe__head">
-				<div class="recipe__head__text">
-					<h1 class="recipe__title">{{ recipe.data.title }}</h1>
-					<p class="recipe__author">{{ t('By') }} {{ recipe.data.author_name }}</p>
+			<div class="recipe__layout">
+				<div class="recipe__main">
+					<div class="recipe__head__text">
+						<h1 class="recipe__title">{{ recipe.data.title }}</h1>
+						<p class="recipe__author">{{ t('By') }} {{ recipe.data.author_name }}</p>
 
-					<div class="recipe__meta">
-						<span v-if="recipe.data.servings" class="recipe__meta__item">
-							<Icon name="heroicons:user-group" />
-							{{ recipe.data.servings }}
-						</span>
-						<span v-if="recipe.data.cook_time" class="recipe__meta__item">
-							<Icon name="heroicons:clock" />
-							{{ recipe.data.cook_time }} {{ t('Minutes') }}
-						</span>
+						<div class="recipe__meta">
+							<span v-if="recipe.data.servings" class="recipe__meta__item">
+								<Icon name="heroicons:user-group" />
+								{{ recipe.data.servings }}
+							</span>
+							<span v-if="recipe.data.cook_time" class="recipe__meta__item">
+								<Icon name="heroicons:clock" />
+								{{ recipe.data.cook_time }} {{ t('Minutes') }}
+							</span>
+						</div>
 					</div>
+
+					<p v-if="recipe.data.description" class="recipe__desc">{{ recipe.data.description }}</p>
+
+					<div v-if="isSaved" class="recipe__notes --card">
+						<div class="recipe__notes__head">
+							<h3 class="recipe__notes__title">{{ t('Notes') }}</h3>
+
+							<button
+								v-if="editingNotes"
+								type="button"
+								class="recipe__notes__action"
+								:title="t('Save')"
+								@click="confirmNotes"
+							>
+								<Icon name="heroicons:check" />
+							</button>
+							<button
+								v-else
+								type="button"
+								class="recipe__notes__action"
+								:title="t('Edit')"
+								@click="editingNotes = true"
+							>
+								<Icon name="heroicons:pencil-square" />
+							</button>
+						</div>
+
+						<UITextarea
+							v-if="editingNotes"
+							v-model="notes"
+							:placeholder="t('NotesPlaceholder')"
+							:rows="3"
+						/>
+						<p v-else class="recipe__notes__text" :class="{ '-empty': !notes }">
+							{{ notes || t('NotesPlaceholder') }}
+						</p>
+					</div>
+
+					<section v-if="recipe.data.ingredients.length" class="recipe__block">
+						<h2 class="recipe__block__title">{{ t('Ingredients') }}</h2>
+						<ul class="recipe__ingredients">
+							<li v-for="(item, index) in recipe.data.ingredients" :key="`ing${index}`" class="recipe__ingredient">
+								<span class="recipe__ingredient__name">{{ item.name }}</span>
+								<span v-if="item.weight" class="recipe__ingredient__weight">{{ item.weight }}</span>
+							</li>
+						</ul>
+					</section>
+
+					<section v-if="recipe.data.steps.length" class="recipe__block">
+						<h2 class="recipe__block__title">{{ t('Process') }}</h2>
+						<ol class="recipe__steps">
+							<li v-for="(step, index) in recipe.data.steps" :key="`step${index}`" class="recipe__step">
+								{{ step }}
+							</li>
+						</ol>
+					</section>
 				</div>
 
-				<div class="recipe__actions">
-					<template v-if="isAuthor">
-						<UIButton :to="`/recipe/${id}/edit`" variant="white">{{ t('Edit') }}</UIButton>
-						<UIButton variant="outline" :loading="loading" @click="remove">{{ t('Delete') }}</UIButton>
-					</template>
-
-					<UIButton
-						v-else
-						:variant="isSaved ? 'peach' : 'orange'"
-						:loading="loading"
-						@click="toggleSave"
+				<aside class="recipe__aside">
+					<button
+						v-if="recipe.data.photos.length"
+						type="button"
+						class="recipe__photo-btn"
+						@click="openLightbox(0)"
 					>
-						<Icon :name="isSaved ? 'heroicons:bookmark-solid' : 'heroicons:bookmark'" />
-						{{ isSaved ? t('Saved') : t('SaveRecipe') }}
-					</UIButton>
-				</div>
-			</header>
+						<NuxtImg
+							:src="recipe.data.photos[0]"
+							:alt="recipe.data.title"
+							class="recipe__photo"
+						/>
+					</button>
 
-			<div v-if="recipe.data.photos.length" class="recipe__photos">
-				<NuxtImg
-					v-for="(photo, index) in recipe.data.photos"
-					:key="`photo${index}`"
-					:src="photo"
-					:alt="recipe.data.title"
-					class="recipe__photo"
-				/>
+					<div class="recipe__actions">
+						<template v-if="isAuthor">
+							<UIButton :to="`/recipe/${id}/edit`" variant="white">{{ t('Edit') }}</UIButton>
+							<UIButton variant="outline" :loading="loading" @click="remove">{{ t('Delete') }}</UIButton>
+						</template>
+
+						<UIButton
+							v-else
+							:variant="isSaved ? 'peach' : 'orange'"
+							:loading="loading"
+							@click="toggleSave"
+						>
+							<Icon :name="isSaved ? 'heroicons:bookmark-solid' : 'heroicons:bookmark'" />
+							{{ isSaved ? t('Saved') : t('SaveRecipe') }}
+						</UIButton>
+					</div>
+				</aside>
 			</div>
 
-			<p v-if="recipe.data.description" class="recipe__desc">{{ recipe.data.description }}</p>
+			<UICarousel
+				v-if="recipe.data.photos.length"
+				:photos="recipe.data.photos"
+				@open="openLightbox"
+			/>
 
-			<div v-if="isSaved" class="recipe__notes --card">
-				<h3 class="recipe__notes__title">{{ t('Notes') }}</h3>
-				<UITextarea
-					v-model="notes"
-					:placeholder="t('NotesPlaceholder')"
-					:rows="3"
-					@update:modelValue="saveNotes"
-				/>
-			</div>
-
-			<div class="recipe__columns">
-				<section v-if="recipe.data.ingredients.length" class="recipe__block">
-					<h2 class="recipe__block__title">{{ t('Ingredients') }}</h2>
-					<ul class="recipe__ingredients">
-						<li v-for="(item, index) in recipe.data.ingredients" :key="`ing${index}`" class="recipe__ingredient">
-							{{ item }}
-						</li>
-					</ul>
-				</section>
-
-				<section v-if="recipe.data.steps.length" class="recipe__block">
-					<h2 class="recipe__block__title">{{ t('Process') }}</h2>
-					<ol class="recipe__steps">
-						<li v-for="(step, index) in recipe.data.steps" :key="`step${index}`" class="recipe__step">
-							{{ step }}
-						</li>
-					</ol>
-				</section>
-			</div>
+			<UILightbox
+				v-model="lightboxOpen"
+				v-model:index="lightboxIndex"
+				:photos="recipe.data.photos"
+			/>
 		</div>
 	</article>
 </template>
@@ -182,14 +244,6 @@
 		&:hover {
 			color: var(--Color-OrangeDark);
 		}
-	}
-
-	.recipe__head {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 24px;
-		flex-wrap: wrap;
 	}
 
 	.recipe__head__text {
@@ -219,13 +273,53 @@
 
 	.recipe__actions {
 		display: flex;
+		flex-direction: column;
 		gap: 12px;
+
+		& .btn {
+			width: 100%;
+		}
 	}
 
-	.recipe__photos {
+	.recipe__layout {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-		gap: 16px;
+		grid-template-columns: 1fr 280px;
+		gap: 40px;
+		align-items: start;
+
+		@media (width < 768px) {
+			grid-template-columns: 1fr;
+			gap: 24px;
+		}
+	}
+
+	.recipe__main {
+		display: flex;
+		flex-direction: column;
+		gap: 28px;
+		min-width: 0;
+	}
+
+	.recipe__aside {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+
+		@media (width < 768px) {
+			order: -1;
+		}
+	}
+
+	.recipe__photo-btn {
+		display: block;
+		width: 100%;
+		padding: 0;
+		cursor: pointer;
+		transition: opacity var(--Transition-Base);
+
+		&:hover {
+			opacity: 0.9;
+		}
 	}
 
 	.recipe__photo {
@@ -245,19 +339,43 @@
 		padding: 24px;
 	}
 
-	.recipe__notes__title {
-		font-size: 16px;
+	.recipe__notes__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
 		margin-bottom: 12px;
 	}
 
-	.recipe__columns {
-		display: grid;
-		grid-template-columns: 1fr 1.6fr;
-		gap: 40px;
+	.recipe__notes__title {
+		font-size: 16px;
+	}
 
-		@media (width < 768px) {
-			grid-template-columns: 1fr;
-			gap: 28px;
+	.recipe__notes__action {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		color: var(--Color-OrangeDark);
+		font-size: 18px;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--Color-PeachLight);
+		}
+	}
+
+	.recipe__notes__text {
+		font-size: 15px;
+		line-height: 1.6;
+		white-space: pre-wrap;
+
+		&.-empty {
+			color: var(--Color-TextLight);
+			opacity: 0.6;
 		}
 	}
 
@@ -277,6 +395,10 @@
 
 	.recipe__ingredient {
 		position: relative;
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
 		padding-left: 20px;
 		font-size: 15px;
 		line-height: 1.5;
@@ -291,6 +413,12 @@
 			border-radius: 50%;
 			background: var(--Color-Orange);
 		}
+	}
+
+	.recipe__ingredient__weight {
+		flex-shrink: 0;
+		color: var(--Color-TextLight);
+		font-size: 14px;
 	}
 
 	.recipe__steps {

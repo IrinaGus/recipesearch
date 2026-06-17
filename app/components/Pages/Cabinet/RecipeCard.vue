@@ -17,7 +17,7 @@
 
 <template>
 	<div class="card --card">
-		<NuxtLink :to="`/recipe/${props.recipe.id}`" class="card__photo">
+		<NuxtLink :to="`/recipe/${props.recipe.id}?from=mine`" class="card__photo">
 			<NuxtImg
 				v-if="props.recipe.photos.length"
 				:src="props.recipe.photos[0]"
@@ -31,7 +31,7 @@
 		</NuxtLink>
 
 		<div class="card__body">
-			<NuxtLink :to="`/recipe/${props.recipe.id}`" class="card__title">{{ props.recipe.title }}</NuxtLink>
+			<NuxtLink :to="`/recipe/${props.recipe.id}?from=mine`" class="card__title">{{ props.recipe.title }}</NuxtLink>
 			<p v-if="props.recipe.description" class="card__desc">{{ props.recipe.description }}</p>
 
 			<NuxtLink :to="`/recipe/${props.recipe.id}/edit`" class="card__edit">

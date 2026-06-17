@@ -8,7 +8,7 @@ export const saveRecipe = async (userId: string, recipeId: string): Promise<TSav
 		{ user_id: userId, recipe_id: recipeId },
 		{ $setOnInsert: { user_id: userId, recipe_id: recipeId } },
 		{ new: true, upsert: true }
-	)
+	).populate('recipe')
 
 	return saved.toJSON()
 }

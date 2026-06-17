@@ -1,5 +1,5 @@
 <script setup lang="ts">
-	import type { TRecipe, TRecipeInput } from '#shared/types'
+	import type { TRecipe, TRecipeInput, TRecipeIngredient } from '#shared/types'
 	import type { TResponse as TUploadResponse } from '#shared/types/api/upload.post'
 
 
@@ -33,7 +33,7 @@
 		cook_time: { default: 0 }
 	})
 
-	const ingredients = ref<string[]>([''])
+	const ingredients = ref<TRecipeIngredient[]>([{ name: '', weight: '' }])
 	const steps = ref<string[]>([''])
 	const photos = ref<string[]>([])
 
@@ -43,9 +43,11 @@
 
 	const isEdit = computed(() => !!props.id)
 
+	const cancelTo = computed(() => isEdit.value ? `/recipe/${props.id}` : '/cabinet?tab=mine')
+
 
 	// METHODS
-	const addIngredient = () => ingredients.value.push('')
+	const addIngredient = () => ingredients.value.push({ name: '', weight: '' })
 
 	const removeIngredient = (index: number) => ingredients.value.splice(index, 1)
 
@@ -79,7 +81,9 @@
 		description: form.state.description,
 		servings: form.state.servings,
 		cook_time: form.state.cook_time,
-		ingredients: ingredients.value.map(i => i.trim()).filter(Boolean),
+		ingredients: ingredients.value
+			.map(i => ({ name: i.name.trim(), weight: i.weight.trim() }))
+			.filter(i => i.name),
 		steps: steps.value.map(s => s.trim()).filter(Boolean),
 		photos: photos.value
 	})
@@ -98,7 +102,7 @@
 				? await api<TRecipe>(`/api/recipes/${props.id}`, { method: 'PUT', body: payload })
 				: await api<TRecipe>('/api/recipes', { method: 'POST', body: payload })
 
-			await navigateTo(`/recipe/${recipe.id}`)
+			await navigateTo(isEdit.value ? `/recipe/${recipe.id}` : `/recipe/${recipe.id}?from=mine`)
 		} catch (e) {
 			serverError.value = t(getErrorKey(e) || 'SomethingWrong')
 		} finally {
@@ -116,7 +120,9 @@
 			servings: recipe.servings,
 			cook_time: recipe.cook_time
 		})
-		ingredients.value = recipe.ingredients.length ? [...recipe.ingredients] : ['']
+		ingredients.value = recipe.ingredients.length
+			? recipe.ingredients.map(i => ({ ...i }))
+			: [{ name: '', weight: '' }]
 		steps.value = recipe.steps.length ? [...recipe.steps] : ['']
 		photos.value = [...recipe.photos]
 	}
@@ -150,7 +156,15 @@
 					<span class="form__label">{{ t('Ingredients') }}</span>
 
 					<div v-for="(item, index) in ingredients" :key="`ing${index}`" class="form__list__row">
-						<UIInput :modelValue="item" @update:modelValue="ingredients[index] = $event as string" />
+						<UIInput
+							:modelValue="item.name"
+							@update:modelValue="item.name = $event as string"
+						/>
+						<UIInput
+							:modelValue="item.weight"
+							class="form__weight"
+							@update:modelValue="item.weight = $event as string"
+						/>
 						<button type="button" class="form__remove" @click="removeIngredient(index)">
 							<Icon name="heroicons:x-mark" />
 						</button>
@@ -207,6 +221,7 @@
 				<p v-if="serverError" class="form__error">{{ serverError }}</p>
 
 				<div class="form__actions">
+					<UIButton variant="white" :to="cancelTo">{{ t('Cancel') }}</UIButton>
 					<UIButton type="submit" variant="orange" :loading="loading">
 						{{ isEdit ? t('Save') : t('Publish') }}
 					</UIButton>
@@ -255,6 +270,14 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 10px;
+	}
+
+	.form__weight {
+		flex: 0 0 140px;
+
+		@media (width < 768px) {
+			flex-basis: 96px;
+		}
 	}
 
 	.form__step__num {
@@ -360,5 +383,6 @@
 	.form__actions {
 		display: flex;
 		justify-content: flex-end;
+		gap: 12px;
 	}
 </style>

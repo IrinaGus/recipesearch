@@ -26,7 +26,7 @@ export default defineNuxtConfig({
 
 	app: {
 		head: {
-			title: 'Recipe Search',
+			title: 'Menu Finder',
 			htmlAttrs: { lang: 'en' },
 			meta: [
 				{ charset: 'utf-8' },

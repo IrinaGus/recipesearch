@@ -1,8 +1,13 @@
+export type TRecipeIngredient = {
+	name: string
+	weight: string
+}
+
 export type TRecipe = {
 	id: string
 	title: string
 	description: string
-	ingredients: string[]
+	ingredients: TRecipeIngredient[]
 	steps: string[]
 	photos: string[]
 	servings: number
@@ -16,7 +21,7 @@ export type TRecipe = {
 export type TRecipeInput = {
 	title: string
 	description: string
-	ingredients: string[]
+	ingredients: TRecipeIngredient[]
 	steps: string[]
 	photos: string[]
 	servings: number

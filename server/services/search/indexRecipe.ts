@@ -4,7 +4,7 @@ const toMeiliDoc = (recipe: TRecipe): TRecipeSearchHit => ({
 	id: recipe.id,
 	title: recipe.title,
 	description: recipe.description,
-	ingredients: recipe.ingredients,
+	ingredients: recipe.ingredients.map(i => i.name),
 	author_id: recipe.author_id,
 	author_name: recipe.author_name,
 	photo: recipe.photos[0] || '',

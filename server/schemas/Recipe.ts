@@ -2,10 +2,15 @@ import mongoose, { Schema, type InferRawDocType, type HydratedDocument } from 'm
 import type { TRecipe } from '#shared/types'
 
 // TYPES
+const ingredientSchema = new Schema({
+	name: { type: String, default: '' },
+	weight: { type: String, default: '' }
+}, { _id: false })
+
 const schemaDefinition = {
 	title: { type: String, required: true },
 	description: { type: String, default: '' },
-	ingredients: { type: [String], default: [] },
+	ingredients: { type: [ingredientSchema], default: [] },
 	steps: { type: [String], default: [] },
 	photos: { type: [String], default: [] },
 	servings: { type: Number, default: 0 },
@@ -27,7 +32,7 @@ type TModel = mongoose.Model<TDoc, {}, {}, {}, TSchemaRecipe>
 // SCHEMA
 const schema = new Schema<TDoc, TModel>({
 	...schemaDefinition,
-	ingredients: { type: [String], default: [] },
+	ingredients: { type: [ingredientSchema], default: [] },
 	steps: { type: [String], default: [] },
 	photos: { type: [String], default: [] }
 }, {

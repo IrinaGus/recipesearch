@@ -1,19 +1,22 @@
 <script setup lang="ts">
+	import logo from '~/assets/images/logo.webp'
+
+
 	// USE
 	const { t } = useAnI18n()
+	const route = useRoute()
 	const { isLoggedIn, user, logout } = useAuth()
 </script>
 
 <template>
 	<header class="header">
 		<div class="header__inner -container -flex -flex__yCenter -flex__between">
-			<NuxtLink to="/" class="header__logo">
-				<Icon name="heroicons:fire-solid" class="header__logo__icon" />
-				<span class="header__logo__text">{{ t('AppName') }}</span>
+			<NuxtLink to="/search" class="header__logo">
+				<img :src="logo" :alt="t('AppName')" class="header__logo__icon">
 			</NuxtLink>
 
 			<nav class="header__nav -flex -flex__yCenter -flex__gap16">
-				<NuxtLink to="/search" class="header__link">{{ t('Search') }}</NuxtLink>
+				<NuxtLink v-if="route.path !== '/search'" to="/search" class="header__link">{{ t('Search') }}</NuxtLink>
 
 				<template v-if="isLoggedIn">
 					<NuxtLink to="/cabinet" class="header__link">{{ t('MyCabinet') }}</NuxtLink>
@@ -52,16 +55,12 @@
 	.header__logo {
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		font-family: var(--Font-Display);
-		font-size: 20px;
-		font-weight: 700;
-		color: var(--Color-Text);
 	}
 
 	.header__logo__icon {
-		font-size: 24px;
-		color: var(--Color-Orange);
+		height: 52px;
+		width: auto;
+		object-fit: contain;
 	}
 
 	.header__link {
@@ -82,10 +81,6 @@
 
 	@media (width < 768px) {
 		.header__user {
-			display: none;
-		}
-
-		.header__logo__text {
 			display: none;
 		}
 	}

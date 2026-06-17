@@ -1,5 +1,6 @@
+import dns from 'node:dns'
 import mongoose from 'mongoose'
-import { MeiliSearch } from 'meilisearch'
+import { Meilisearch } from 'meilisearch'
 
 const run = async () => {
 	const uri = process.env.NUXT_MONGODB_URI
@@ -11,6 +12,11 @@ const run = async () => {
 		process.exit(1)
 	}
 
+	// Node's c-ares resolver can't reach this machine's loopback/VPN DNS stub (ECONNREFUSED on
+	// SRV/TXT/A), which breaks both mongodb+srv:// lookups and outbound HTTPS to Meili Cloud.
+	// The Nitro mongoose plugin does this too; standalone scripts need it independently.
+	dns.setServers(['8.8.8.8', '1.1.1.1'])
+
 	await mongoose.connect(uri)
 	const db = mongoose.connection.db
 	if (!db) {
@@ -20,7 +26,7 @@ const run = async () => {
 
 	const docs = await db.collection('recipes').find({}).toArray()
 
-	const meili = new MeiliSearch({ host, apiKey: key })
+	const meili = new Meilisearch({ host, apiKey: key })
 	await meili.createIndex('recipes', { primaryKey: 'id' }).catch(() => {})
 	const index = meili.index('recipes')
 
@@ -28,7 +34,7 @@ const run = async () => {
 		id: d._id.toString(),
 		title: d.title,
 		description: d.description || '',
-		ingredients: d.ingredients || [],
+		ingredients: (d.ingredients || []).map((i: { name?: string } | string) => typeof i === 'string' ? i : i.name || ''),
 		author_id: d.author_id?.toString() || '',
 		author_name: d.author_name || '',
 		photo: (d.photos && d.photos[0]) || '',
