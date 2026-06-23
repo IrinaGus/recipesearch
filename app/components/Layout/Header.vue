@@ -5,82 +5,104 @@
 	// USE
 	const { t } = useAnI18n()
 	const route = useRoute()
-	const { isLoggedIn, user, logout } = useAuth()
+
+
+	// COMPUTED
+	const isSearch = computed(() => route.path === '/search')
 </script>
 
 <template>
-	<header class="header">
-		<div class="header__inner -container -flex -flex__yCenter -flex__between">
-			<NuxtLink to="/search" class="header__logo">
-				<img :src="logo" :alt="t('AppName')" class="header__logo__icon">
-			</NuxtLink>
+	<header class="header" :class="{ '-plain': isSearch }">
+		<NuxtLink v-if="!isSearch" to="/" class="header__brand">
+			<img :src="logo" :alt="t('AppName')" class="header__logo">
 
-			<nav class="header__nav -flex -flex__yCenter -flex__gap16">
-				<NuxtLink v-if="route.path !== '/search'" to="/search" class="header__link">{{ t('Search') }}</NuxtLink>
+			<span class="header__name">Menu<span class="header__name__accent">Finder</span></span>
+		</NuxtLink>
 
-				<template v-if="isLoggedIn">
-					<NuxtLink to="/cabinet" class="header__link">{{ t('MyCabinet') }}</NuxtLink>
-					<span class="header__user">{{ user?.name }}</span>
-					<UIButton variant="outline" @click="logout">{{ t('Logout') }}</UIButton>
-				</template>
+		<nav class="header__nav -flex -flex__yCenter -flex__gap8">
+			<LayoutAccountButton />
 
-				<template v-else>
-					<NuxtLink to="/auth/login" class="header__link">{{ t('Login') }}</NuxtLink>
-					<UIButton to="/auth/register" variant="orange">{{ t('Register') }}</UIButton>
-				</template>
-
-				<LayoutLangSwitch />
-			</nav>
-		</div>
+			<LayoutLangSwitch />
+		</nav>
 	</header>
 </template>
 
 <style scoped>
 	.header {
 		position: fixed;
-		top: 0;
+		top: 12px;
 		left: 0;
 		right: 0;
-		height: var(--Header-Height);
-		background: rgba(255, 248, 241, 0.85);
-		backdrop-filter: blur(12px);
-		border-bottom: 1px solid var(--Color-Border);
 		z-index: 100;
-	}
-
-	.header__inner {
-		height: 100%;
-	}
-
-	.header__logo {
+		width: calc(100% - 24px);
+		max-width: var(--Container-MaxWidth);
+		margin: 0 auto;
+		height: var(--Header-Height);
 		display: flex;
 		align-items: center;
-	}
+		justify-content: flex-end;
+		gap: 16px;
+		padding: 0 var(--Container-Padding);
+		background: var(--Color-White);
+		border: 1px solid var(--Color-Border);
+		border-radius: var(--Radius-Lg);
+		box-shadow: var(--Shadow-Md);
 
-	.header__logo__icon {
-		height: 52px;
-		width: auto;
-		object-fit: contain;
-	}
-
-	.header__link {
-		font-size: 15px;
-		font-weight: 500;
-		color: var(--Color-TextLight);
-
-		&:hover {
-			color: var(--Color-OrangeDark);
+		/* search page: no bar — just the controls on the right */
+		&.-plain {
+			width: 100%;
+			max-width: none;
+			margin: 0;
+			background: transparent;
+			border: 0;
+			border-radius: 0;
+			box-shadow: none;
+			pointer-events: none;
 		}
 	}
 
-	.header__user {
-		font-size: 14px;
-		font-weight: 600;
-		color: var(--Color-Text);
+	.header__brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		margin-right: auto;
+
+		&:hover {
+			color: inherit;
+		}
+	}
+
+	.header__logo {
+		height: 44px;
+		width: auto;
+		object-fit: contain;
+		filter: drop-shadow(0 4px 10px rgba(31, 52, 71, 0.16));
+	}
+
+	.header__name {
+		font-family: var(--Font-Display);
+		font-size: 24px;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--Color-Navy);
+	}
+
+	.header__name__accent {
+		margin-left: 0.18em;
+		color: var(--Color-OrangeDark);
+	}
+
+	.header__nav {
+		pointer-events: auto;
 	}
 
 	@media (width < 768px) {
-		.header__user {
+		.header__logo {
+			height: 36px;
+		}
+
+		/* logo-only on mobile — frees room for the account controls */
+		.header__name {
 			display: none;
 		}
 	}

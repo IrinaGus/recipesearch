@@ -1,4 +1,7 @@
 <script setup lang="ts">
+	import logo from '~/assets/images/logo.webp'
+
+
 	// USE
 	const { t } = useAnI18n()
 </script>
@@ -6,9 +9,13 @@
 <template>
 	<section class="landing">
 		<div class="landing__inner -container">
-			<span class="-eyebrow">{{ t('AppName') }}</span>
+			<div class="landing__brand">
+				<img :src="logo" :alt="t('AppName')" class="landing__logo">
 
-			<h1 class="landing__title">{{ t('WelcomeTitle') }}</h1>
+				<span class="landing__name">Menu<span class="landing__name__accent">Finder</span></span>
+
+				<UISparkles />
+			</div>
 
 			<p class="landing__body">{{ t('WelcomeBody') }}</p>
 
@@ -26,7 +33,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		min-height: calc(100vh - var(--Header-Height));
+		min-height: calc(100vh - var(--Header-Space));
 		background:
 			radial-gradient(circle at 20% 20%, var(--Color-PeachLight), transparent 45%),
 			radial-gradient(circle at 80% 30%, var(--Color-CreamDark), transparent 50%);
@@ -41,8 +48,34 @@
 		max-width: 720px;
 	}
 
-	.landing__title {
-		max-width: 12ch;
+	.landing__brand {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 16px;
+		padding: 28px 48px;
+	}
+
+	.landing__logo {
+		height: 132px;
+		width: auto;
+		object-fit: contain;
+		filter: drop-shadow(0 8px 20px rgba(31, 52, 71, 0.18));
+	}
+
+	.landing__name {
+		font-family: var(--Font-Display);
+		font-size: 52px;
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: -0.01em;
+		color: var(--Color-Navy);
+	}
+
+	.landing__name__accent {
+		margin-left: 0.22em;
+		color: var(--Color-OrangeDark);
 	}
 
 	.landing__body {
@@ -57,5 +90,19 @@
 		justify-content: center;
 		gap: 12px;
 		margin-top: 16px;
+	}
+
+	@media (width < 768px) {
+		.landing__logo {
+			height: 26vw;
+		}
+
+		.landing__name {
+			font-size: 34px;
+		}
+
+		.landing__brand {
+			padding: 20px 28px;
+		}
 	}
 </style>

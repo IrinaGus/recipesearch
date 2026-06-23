@@ -5,6 +5,7 @@
 		label?: string
 		placeholder?: string
 		type?: string
+		min?: number | string
 		error?: string
 		required?: boolean
 		autocomplete?: string
@@ -28,7 +29,16 @@
 	// METHODS
 	const onInput = (e: Event) => {
 		const target = e.target as HTMLInputElement
-		emit('update:modelValue', props.type === 'number' ? Number(target.value) : target.value)
+
+		if (props.type === 'number') {
+			let value = Number(target.value)
+			if (Number.isNaN(value)) value = 0
+			if (props.min !== undefined && value < Number(props.min)) value = Number(props.min)
+			emit('update:modelValue', value)
+			return
+		}
+
+		emit('update:modelValue', target.value)
 	}
 </script>
 
@@ -42,6 +52,7 @@
 		<input
 			class="input__field"
 			:type="props.type"
+			:min="props.min"
 			:value="props.modelValue"
 			:placeholder="props.placeholder"
 			:autocomplete="props.autocomplete"

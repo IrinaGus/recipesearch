@@ -13,6 +13,12 @@
 	const mine = ref<TRecipe[]>([])
 
 
+	// METHODS
+	const onDeleted = (id: string) => {
+		mine.value = mine.value.filter(r => r.id !== id)
+	}
+
+
 	// COMPUTED
 	const tab = computed<'mine' | 'saved'>({
 		get: () => route.query.tab === 'saved' ? 'saved' : 'mine',
@@ -61,7 +67,7 @@
 
 			<div v-if="tab === 'mine'">
 				<div v-if="mine.length" class="cabinet__grid">
-					<PagesCabinetRecipeCard v-for="recipe in mine" :key="recipe.id" :recipe="recipe" />
+					<PagesCabinetRecipeCard v-for="recipe in mine" :key="recipe.id" :recipe="recipe" @deleted="onDeleted" />
 				</div>
 				<p v-else class="cabinet__empty">{{ t('NoRecipesYet') }}</p>
 			</div>

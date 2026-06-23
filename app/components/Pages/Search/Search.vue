@@ -1,5 +1,6 @@
 <script setup lang="ts">
 	import { useDebounceFn } from '@vueuse/core'
+	import logo from '~/assets/images/logo.webp'
 	import type { TRecipeSearchHit } from '#shared/types'
 	import type { TResponse as TSearchResponse } from '#shared/types/api/recipes/index.get'
 
@@ -47,11 +48,16 @@
 </script>
 
 <template>
-	<section class="search -section">
+	<section class="search">
 		<div class="search__inner -container">
-			<div class="search__hero">
-				<span class="-eyebrow">{{ t('AppName') }}</span>
-				<h1 class="search__title">{{ t('Tagline') }}</h1>
+			<div class="search__top">
+				<div class="search__brand">
+					<img :src="logo" :alt="t('AppName')" class="search__logo">
+
+					<h1 class="search__title">Menu<span class="search__title__accent">Finder</span></h1>
+
+					<UISparkles />
+				</div>
 			</div>
 
 			<form class="search__bar" @submit.prevent="run">
@@ -68,18 +74,20 @@
 				<span v-if="loading" class="search__spinner" />
 			</form>
 
-			<div v-if="searched" class="search__results">
-				<p v-if="count" class="search__meta">{{ t('ResultsFor') }} “{{ query.trim() }}”</p>
+			<div class="search__bottom">
+				<div v-if="searched" class="search__results">
+					<p v-if="count" class="search__meta">{{ t('ResultsFor') }} “{{ query.trim() }}”</p>
 
-				<div v-if="hits.length" class="search__grid">
-					<PagesSearchResultCard
-						v-for="hit in hits"
-						:key="hit.id"
-						:hit="hit"
-					/>
+					<div v-if="hits.length" class="search__grid">
+						<PagesSearchResultCard
+							v-for="hit in hits"
+							:key="hit.id"
+							:hit="hit"
+						/>
+					</div>
+
+					<p v-else class="search__empty">{{ t('NoResults') }}</p>
 				</div>
-
-				<p v-else class="search__empty">{{ t('NoResults') }}</p>
 			</div>
 		</div>
 	</section>
@@ -91,19 +99,58 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 28px;
+		min-height: calc(100vh - var(--Header-Space));
+		padding: 16px 0;
 	}
 
-	.search__hero {
+	.search__top {
+		flex: 1 1 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		align-items: center;
+		width: 100%;
+	}
+
+	.search__bottom {
+		flex: 1 1 0;
+		width: 100%;
+	}
+
+	.search__brand {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 10px;
+		gap: 12px;
+		padding: 24px 40px;
 		text-align: center;
-		margin-top: 24px;
+	}
+
+	.search__logo {
+		height: 104px;
+		width: auto;
+		object-fit: contain;
+		filter: drop-shadow(0 6px 16px rgba(31, 52, 71, 0.16));
 	}
 
 	.search__title {
-		max-width: 16ch;
+		color: var(--Color-Navy);
+	}
+
+	.search__title__accent {
+		margin-left: 0.22em;
+		color: var(--Color-OrangeDark);
+	}
+
+	@media (width < 768px) {
+		.search__logo {
+			height: 22vw;
+		}
+
+		.search__brand {
+			padding: 18px 24px;
+		}
 	}
 
 	.search__bar {

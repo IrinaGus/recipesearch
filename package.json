@@ -8,7 +8,8 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "reindex": "node --env-file=.env --experimental-strip-types scripts/reindex.ts"
+    "reindex": "node --env-file=.env --experimental-strip-types scripts/reindex.ts",
+    "seed": "node --env-file=.env --experimental-strip-types scripts/seed.ts"
   },
   "dependencies": {
     "@anweb/nuxt-ancore": "^1.16.16",

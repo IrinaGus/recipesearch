@@ -56,5 +56,6 @@
 	"ResultsFor": "Результаты по запросу",
 	"SomethingWrong": "Что-то пошло не так. Попробуйте ещё раз.",
 	"EmailTaken": "Этот email уже зарегистрирован",
-	"InvalidCredentials": "Неверный email или пароль"
+	"InvalidCredentials": "Неверный email или пароль",
+	"ServiceUnavailable": "Сервис временно недоступен. Попробуйте чуть позже."
 }

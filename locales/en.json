@@ -56,5 +56,6 @@
 	"ResultsFor": "Results for",
 	"SomethingWrong": "Something went wrong. Please try again.",
 	"EmailTaken": "This email is already registered",
-	"InvalidCredentials": "Wrong email or password"
+	"InvalidCredentials": "Wrong email or password",
+	"ServiceUnavailable": "Service temporarily unavailable. Please try again in a moment."
 }

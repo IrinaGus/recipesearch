@@ -12,6 +12,10 @@ export default defineNuxtConfig({
 
 	css: ['~/assets/css/main.css'],
 
+	image: {
+		domains: ['loremflickr.com', 'live.staticflickr.com', 'picsum.photos', 'fastly.picsum.photos']
+	},
+
 	nitro: {
 		imports: {
 			dirs: [
@@ -34,7 +38,9 @@ export default defineNuxtConfig({
 				{ name: 'description', content: 'Search recipes, save your favourites, and share your own.' }
 			],
 			link: [
-				{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+				{ rel: 'icon', type: 'image/png', href: '/favicon.png' },
+				{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+				{ rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }
 			]
 		}
 	},

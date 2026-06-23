@@ -2,17 +2,51 @@
 	import type { TRecipe } from '#shared/types'
 
 
+	// TRANSLATE
+	const translate = {
+		en: {
+			DeleteConfirm: 'Delete this recipe? This cannot be undone.'
+		},
+		ru: {
+			DeleteConfirm: 'Удалить этот рецепт? Действие необратимо.'
+		}
+	}
+
+
 	// TYPES
 	interface TProps {
 		recipe: TRecipe
 	}
 
 
+	const emit = defineEmits(['deleted'])
+
+
 	const props = defineProps<TProps>()
 
 
 	// USE
-	const { t } = useAnI18n()
+	const { t } = useAnI18n(translate)
+
+
+	// DATA
+	const loading = ref(false)
+
+
+	// METHODS
+	const onDelete = async () => {
+		if (loading.value) return
+		if (!confirm(t('DeleteConfirm'))) return
+
+		loading.value = true
+
+		try {
+			await api(`/api/recipes/${props.recipe.id}`, { method: 'DELETE' })
+			emit('deleted', props.recipe.id)
+		} catch {
+			loading.value = false
+		}
+	}
 </script>
 
 <template>
@@ -34,10 +68,17 @@
 			<NuxtLink :to="`/recipe/${props.recipe.id}?from=mine`" class="card__title">{{ props.recipe.title }}</NuxtLink>
 			<p v-if="props.recipe.description" class="card__desc">{{ props.recipe.description }}</p>
 
-			<NuxtLink :to="`/recipe/${props.recipe.id}/edit`" class="card__edit">
-				<Icon name="heroicons:pencil-square" />
-				{{ t('Edit') }}
-			</NuxtLink>
+			<div class="card__actions">
+				<NuxtLink :to="`/recipe/${props.recipe.id}/edit`" class="card__action">
+					<Icon name="heroicons:pencil-square" />
+					{{ t('Edit') }}
+				</NuxtLink>
+
+				<button type="button" class="card__action -delete" :disabled="loading" @click="onDelete">
+					<Icon name="heroicons:trash" />
+					{{ t('Delete') }}
+				</button>
+			</div>
 		</div>
 	</div>
 </template>
@@ -99,17 +140,37 @@
 		overflow: hidden;
 	}
 
-	.card__edit {
+	.card__actions {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		margin-top: 4px;
+	}
+
+	.card__action {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		margin-top: 4px;
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--Color-OrangeDark);
+		cursor: pointer;
 
 		&:hover {
 			text-decoration: underline;
+		}
+
+		&.-delete {
+			color: var(--Color-TextLight);
+
+			&:hover {
+				color: var(--Color-Error);
+			}
+		}
+
+		&.-delete:disabled {
+			opacity: 0.6;
+			pointer-events: none;
 		}
 	}
 </style>

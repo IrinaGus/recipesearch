@@ -3,6 +3,19 @@
 	import type { TResponse as TUploadResponse } from '#shared/types/api/upload.post'
 
 
+	// TRANSLATE
+	const translate = {
+		en: {
+			AddOneIngredient: 'Add at least one ingredient',
+			AddOneStep: 'Add at least one step'
+		},
+		ru: {
+			AddOneIngredient: 'Добавьте хотя бы один ингредиент',
+			AddOneStep: 'Добавьте хотя бы один шаг'
+		}
+	}
+
+
 	// TYPES
 	interface TProps {
 		id?: string
@@ -22,7 +35,7 @@
 
 
 	// USE
-	const { t } = useAnI18n()
+	const { t } = useAnI18n(translate)
 
 
 	// DATA
@@ -40,6 +53,8 @@
 	const loading = ref(false)
 	const uploading = ref(false)
 	const serverError = ref('')
+	const ingredientsError = ref('')
+	const stepsError = ref('')
 
 	const isEdit = computed(() => !!props.id)
 
@@ -90,7 +105,11 @@
 
 	const submit = async () => {
 		const valid = await form.validator.check()
-		if (!valid.pass) return
+
+		ingredientsError.value = ingredients.value.some(i => i.name.trim()) ? '' : t('AddOneIngredient')
+		stepsError.value = steps.value.some(s => s.trim()) ? '' : t('AddOneStep')
+
+		if (!valid.pass || ingredientsError.value || stepsError.value) return
 
 		loading.value = true
 		serverError.value = ''
@@ -102,7 +121,7 @@
 				? await api<TRecipe>(`/api/recipes/${props.id}`, { method: 'PUT', body: payload })
 				: await api<TRecipe>('/api/recipes', { method: 'POST', body: payload })
 
-			await navigateTo(isEdit.value ? `/recipe/${recipe.id}` : `/recipe/${recipe.id}?from=mine`)
+			await navigateTo(isEdit.value ? `/recipe/${recipe.id}` : '/cabinet?tab=mine')
 		} catch (e) {
 			serverError.value = t(getErrorKey(e) || 'SomethingWrong')
 		} finally {
@@ -126,6 +145,16 @@
 		steps.value = recipe.steps.length ? [...recipe.steps] : ['']
 		photos.value = [...recipe.photos]
 	}
+
+
+	// WATCHES
+	watch(ingredients, () => {
+		if (ingredientsError.value && ingredients.value.some(i => i.name.trim())) ingredientsError.value = ''
+	}, { deep: true })
+
+	watch(steps, () => {
+		if (stepsError.value && steps.value.some(s => s.trim())) stepsError.value = ''
+	}, { deep: true })
 </script>
 
 <template>
@@ -148,8 +177,8 @@
 				/>
 
 				<div class="form__row">
-					<UIInput v-model="form.state.servings" :label="t('Servings')" type="number" />
-					<UIInput v-model="form.state.cook_time" :label="t('CookTime')" type="number" />
+					<UIInput v-model="form.state.servings" :label="t('Servings')" type="number" :min="0" />
+					<UIInput v-model="form.state.cook_time" :label="t('CookTime')" type="number" :min="0" />
 				</div>
 
 				<div class="form__section">
@@ -174,6 +203,8 @@
 						<Icon name="heroicons:plus" />
 						{{ t('AddIngredient') }}
 					</UIButton>
+
+					<p v-if="ingredientsError" class="form__error">{{ ingredientsError }}</p>
 				</div>
 
 				<div class="form__section">
@@ -191,6 +222,8 @@
 						<Icon name="heroicons:plus" />
 						{{ t('AddStep') }}
 					</UIButton>
+
+					<p v-if="stepsError" class="form__error">{{ stepsError }}</p>
 				</div>
 
 				<div class="form__section">

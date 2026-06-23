@@ -1,15 +1,20 @@
 :root {
-	--Color-Cream:           #fff8f1;
-	--Color-CreamDark:       #ffeede;
-	--Color-Peach:           #ffd9b3;
-	--Color-PeachLight:      #ffe9d4;
-	--Color-Orange:          #ff9f5a;
-	--Color-OrangeLight:     #ffbe8a;
-	--Color-OrangeDark:      #e07a32;
-	--Color-Text:            #3a2e25;
-	--Color-TextLight:       #8a7561;
+	/* Palette derived from the Menu Finder logo: navy magnifier frame,
+	   golden-amber pie crust, warm cream filling. */
+	--Color-Cream:           #fdf6ec;
+	--Color-CreamDark:       #f6ead6;
+	--Color-Peach:           #f7d9a6;
+	--Color-PeachLight:      #fbecd2;
+	--Color-Orange:          #e0a64d;
+	--Color-OrangeLight:     #f1c87a;
+	--Color-OrangeDark:      #c5862c;
+	--Color-Navy:            #2e4a61;
+	--Color-NavyLight:       #426178;
+	--Color-NavyDark:        #1f3447;
+	--Color-Text:            #233747;
+	--Color-TextLight:       #6f7e89;
 	--Color-White:           #ffffff;
-	--Color-Border:          #f1e2d2;
+	--Color-Border:          #ecdfca;
 	--Color-Error:           #d9544a;
 	--Color-Success:         #5a8f6e;
 
@@ -17,6 +22,7 @@
 	--Font-Body:             'Inter', system-ui, -apple-system, sans-serif;
 
 	--Header-Height:         72px;
+	--Header-Space:          96px;
 	--Container-MaxWidth:    1120px;
 	--Container-Padding:     24px;
 
@@ -25,8 +31,8 @@
 	--Radius-Lg:             20px;
 	--Radius-Pill:           999px;
 
-	--Shadow-Sm:             0 2px 8px rgba(224, 122, 50, 0.08);
-	--Shadow-Md:             0 8px 28px rgba(224, 122, 50, 0.12);
+	--Shadow-Sm:             0 2px 8px rgba(31, 52, 71, 0.08);
+	--Shadow-Md:             0 8px 28px rgba(31, 52, 71, 0.14);
 
 	--Transition-Fast:       150ms ease;
 	--Transition-Base:       200ms ease;

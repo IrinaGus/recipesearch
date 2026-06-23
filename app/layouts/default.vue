@@ -30,6 +30,6 @@
 
 	.layout__main {
 		flex: 1;
-		padding-top: var(--Header-Height);
+		padding-top: var(--Header-Space);
 	}
 </style>
