@@ -5,6 +5,9 @@
 	import type { TResponse as TSearchResponse } from '#shared/types/api/recipes/index.get'
 
 
+	const LIMIT = 20
+
+
 	// USE
 	const { t } = useAnI18n()
 
@@ -13,8 +16,10 @@
 	const query = ref('')
 	const hits = ref<TRecipeSearchHit[]>([])
 	const count = ref(0)
+	const hasMore = ref(false)
 	const loading = ref(false)
 	const searched = ref(false)
+	const refSearch = ref<HTMLInputElement>()
 
 
 	// METHODS
@@ -24,6 +29,7 @@
 		if (!q) {
 			hits.value = []
 			count.value = 0
+			hasMore.value = false
 			searched.value = false
 			return
 		}
@@ -31,16 +37,53 @@
 		loading.value = true
 
 		try {
-			const res = await api<TSearchResponse>('/api/recipes', { query: { q } })
+			const res = await api<TSearchResponse>('/api/recipes', { query: { q, limit: LIMIT, skip: 0 } })
 			hits.value = res.hits
 			count.value = res.count
+			hasMore.value = res.hits.length === LIMIT
 			searched.value = true
 		} finally {
 			loading.value = false
 		}
 	}
 
+	const loadMore = async () => {
+		if (loading.value) return
+
+		loading.value = true
+
+		try {
+			const res = await api<TSearchResponse>('/api/recipes', { query: { q: query.value.trim(), limit: LIMIT, skip: hits.value.length } })
+			hits.value.push(...res.hits)
+			count.value = res.count
+			hasMore.value = res.hits.length === LIMIT
+		} finally {
+			loading.value = false
+		}
+	}
+
+	const clear = () => {
+		query.value = ''
+		refSearch.value?.focus()
+	}
+
+	const onKey = (e: KeyboardEvent) => {
+		if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+
+		const el = document.activeElement
+		if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable) return
+
+		e.preventDefault()
+		refSearch.value?.focus()
+	}
+
 	const debouncedRun = useDebounceFn(run, 250)
+
+
+	// EVENTS
+	onMounted(() => window.addEventListener('keydown', onKey))
+
+	onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 
 	// WATCHES
@@ -64,12 +107,23 @@
 				<Icon name="heroicons:magnifying-glass" class="search__icon" />
 
 				<input
+					ref="refSearch"
 					v-model="query"
 					class="search__field"
 					type="search"
 					:placeholder="t('SearchPlaceholder')"
 					autocomplete="off"
 				/>
+
+				<button
+					v-if="query && !loading"
+					type="button"
+					class="search__clear"
+					:aria-label="t('Cancel')"
+					@click="clear"
+				>
+					<Icon name="heroicons:x-mark" />
+				</button>
 
 				<span v-if="loading" class="search__spinner" />
 			</form>
@@ -87,6 +141,10 @@
 					</div>
 
 					<p v-else class="search__empty">{{ t('NoResults') }}</p>
+
+					<div v-if="hasMore" class="search__more">
+						<UIButton variant="white" :loading="loading" @click="loadMore">{{ t('LoadMore') }}</UIButton>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -191,6 +249,25 @@
 			color: var(--Color-TextLight);
 			opacity: 0.7;
 		}
+
+		&::-webkit-search-cancel-button {
+			display: none;
+		}
+	}
+
+	.search__clear {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		font-size: 20px;
+		color: var(--Color-TextLight);
+		cursor: pointer;
+		transition: color var(--Transition-Base);
+
+		&:hover {
+			color: var(--Color-OrangeDark);
+		}
 	}
 
 	.search__spinner {
@@ -217,6 +294,12 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 		gap: 20px;
+	}
+
+	.search__more {
+		display: flex;
+		justify-content: center;
+		margin-top: 28px;
 	}
 
 	.search__empty {

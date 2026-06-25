@@ -36,6 +36,7 @@
 
 	// USE
 	const { t } = useAnI18n(translate)
+	const toast = useToast()
 
 
 	// DATA
@@ -55,10 +56,6 @@
 	const serverError = ref('')
 	const ingredientsError = ref('')
 	const stepsError = ref('')
-
-	const isEdit = computed(() => !!props.id)
-
-	const cancelTo = computed(() => isEdit.value ? `/recipe/${props.id}` : '/cabinet?tab=mine')
 
 
 	// METHODS
@@ -121,6 +118,7 @@
 				? await api<TRecipe>(`/api/recipes/${props.id}`, { method: 'PUT', body: payload })
 				: await api<TRecipe>('/api/recipes', { method: 'POST', body: payload })
 
+			toast.success(isEdit.value ? t('RecipeUpdated') : t('RecipePublished'))
 			await navigateTo(isEdit.value ? `/recipe/${recipe.id}` : '/cabinet?tab=mine')
 		} catch (e) {
 			serverError.value = t(getErrorKey(e) || 'SomethingWrong')
@@ -128,6 +126,12 @@
 			loading.value = false
 		}
 	}
+
+
+	// COMPUTED
+	const isEdit = computed(() => !!props.id)
+
+	const cancelTo = computed(() => isEdit.value ? `/recipe/${props.id}` : '/cabinet?tab=mine')
 
 
 	// INIT

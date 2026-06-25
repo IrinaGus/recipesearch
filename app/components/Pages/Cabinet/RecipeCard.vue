@@ -2,17 +2,6 @@
 	import type { TRecipe } from '#shared/types'
 
 
-	// TRANSLATE
-	const translate = {
-		en: {
-			DeleteConfirm: 'Delete this recipe? This cannot be undone.'
-		},
-		ru: {
-			DeleteConfirm: 'Удалить этот рецепт? Действие необратимо.'
-		}
-	}
-
-
 	// TYPES
 	interface TProps {
 		recipe: TRecipe
@@ -26,7 +15,9 @@
 
 
 	// USE
-	const { t } = useAnI18n(translate)
+	const { t } = useAnI18n()
+	const toast = useToast()
+	const confirm = useConfirm()
 
 
 	// DATA
@@ -36,12 +27,15 @@
 	// METHODS
 	const onDelete = async () => {
 		if (loading.value) return
-		if (!confirm(t('DeleteConfirm'))) return
+
+		const ok = await confirm({ title: t('DeleteRecipe'), message: t('DeleteConfirm'), confirmText: t('Delete'), danger: true })
+		if (!ok) return
 
 		loading.value = true
 
 		try {
 			await api(`/api/recipes/${props.recipe.id}`, { method: 'DELETE' })
+			toast.success(t('RecipeDeleted'))
 			emit('deleted', props.recipe.id)
 		} catch {
 			loading.value = false
@@ -89,6 +83,14 @@
 		flex-direction: column;
 		overflow: hidden;
 		padding: 0;
+
+		&:hover {
+			transform: translateY(-3px);
+		}
+
+		&:hover .card__img {
+			transform: scale(1.04);
+		}
 	}
 
 	.card__photo {
@@ -101,6 +103,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		transition: transform var(--Transition-Base);
 	}
 
 	.card__placeholder {
@@ -118,6 +121,7 @@
 		flex-direction: column;
 		gap: 8px;
 		padding: 18px 20px 20px;
+		flex: 1;
 	}
 
 	.card__title {
@@ -144,7 +148,8 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
-		margin-top: 4px;
+		margin-top: auto;
+		padding-top: 12px;
 	}
 
 	.card__action {

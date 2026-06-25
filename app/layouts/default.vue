@@ -19,6 +19,10 @@
 			<slot />
 		</main>
 	</div>
+
+	<AnDialogs />
+
+	<LayoutToasts />
 </template>
 
 <style scoped>

@@ -7,6 +7,8 @@
 	const route = useRoute()
 	const { user, isLoggedIn } = useAuth()
 	const saved = useSaved()
+	const toast = useToast()
+	const confirm = useConfirm()
 
 
 	// DATA
@@ -40,15 +42,22 @@
 	}
 
 	const confirmNotes = async () => {
-		if (saved.isSaved(id.value)) await saved.updateNotes(id.value, notes.value)
+		if (saved.isSaved(id.value)) {
+			await saved.updateNotes(id.value, notes.value)
+			toast.success(t('NotesSaved'))
+		}
 		editingNotes.value = false
 	}
 
 	const remove = async () => {
+		const ok = await confirm({ title: t('DeleteRecipe'), message: t('DeleteConfirm'), confirmText: t('Delete'), danger: true })
+		if (!ok) return
+
 		loading.value = true
 
 		try {
 			await api(`/api/recipes/${id.value}`, { method: 'DELETE' })
+			toast.success(t('RecipeDeleted'))
 			await navigateTo('/cabinet')
 		} finally {
 			loading.value = false

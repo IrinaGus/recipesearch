@@ -71,6 +71,14 @@
 		flex-direction: column;
 		overflow: hidden;
 		padding: 0;
+
+		&:hover {
+			transform: translateY(-3px);
+		}
+
+		&:hover .card__img {
+			transform: scale(1.04);
+		}
 	}
 
 	.card__photo {
@@ -83,6 +91,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		transition: transform var(--Transition-Base);
 	}
 
 	.card__placeholder {

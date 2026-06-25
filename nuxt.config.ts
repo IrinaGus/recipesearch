@@ -23,12 +23,22 @@ export default defineNuxtConfig({
 				'server/services/auth',
 				'server/services/recipe',
 				'server/services/saved',
-				'server/services/search'
+				'server/services/search',
+				'server/services/upload'
 			]
 		}
 	},
 
+	vite: {
+		// Allow Cloudflare quick-tunnel hosts (*.trycloudflare.com) so the dev server
+		// doesn't reject tunnelled requests with "Blocked request. This host is not allowed."
+		server: {
+			allowedHosts: ['.trycloudflare.com']
+		}
+	},
+
 	app: {
+		pageTransition: { name: 'page', mode: 'out-in' },
 		head: {
 			title: 'Menu Finder',
 			htmlAttrs: { lang: 'en' },
