@@ -2,7 +2,6 @@
 	import { useDebounceFn } from '@vueuse/core'
 	import logo from '~/assets/images/logo.webp'
 	import type { TRecipeSearchHit } from '#shared/types'
-	import type { TResponse as TSearchResponse } from '#shared/types/api/recipes/index.get'
 
 
 	const LIMIT = 20
@@ -13,13 +12,13 @@
 
 
 	// DATA
-	// App-level state so the search survives a language switch (layout remounts on :key="lang")
-	const query = useState('search:query', () => '')
-	const hits = useState<TRecipeSearchHit[]>('search:hits', () => [])
-	const count = useState('search:count', () => 0)
-	const hasMore = useState('search:hasMore', () => false)
-	const searched = useState('search:searched', () => false)
-	const loading = ref(false)
+	const list = useAnList<TRecipeSearchHit, { q: string, limit: number, skip: number }>({
+		request: '/api/recipes',
+		filter: { q: '', limit: LIMIT, skip: 0 }
+	})
+	const query = ref('')
+	const started = ref(false)
+	const searched = ref(false)
 	const refSearch = ref<HTMLInputElement>()
 
 
@@ -28,39 +27,28 @@
 		const q = query.value.trim()
 
 		if (!q) {
-			hits.value = []
-			count.value = 0
-			hasMore.value = false
+			list.items.length = 0
+			list.count = 0
 			searched.value = false
 			return
 		}
 
-		loading.value = true
+		list.filter = { q, limit: LIMIT, skip: 0 }
+		searched.value = true
 
-		try {
-			const res = await api<TSearchResponse>('/api/recipes', { query: { q, limit: LIMIT, skip: 0 } })
-			hits.value = res.hits
-			count.value = res.count
-			hasMore.value = res.hits.length === LIMIT
-			searched.value = true
-		} finally {
-			loading.value = false
+		// first query wires up the fetch; later queries just re-fetch (handles re-searching the same term)
+		if (started.value) {
+			list.refresh()
+		} else {
+			started.value = true
+			await list.init()
 		}
 	}
 
-	const loadMore = async () => {
+	const loadMore = () => {
 		if (loading.value) return
 
-		loading.value = true
-
-		try {
-			const res = await api<TSearchResponse>('/api/recipes', { query: { q: query.value.trim(), limit: LIMIT, skip: hits.value.length } })
-			hits.value.push(...res.hits)
-			count.value = res.count
-			hasMore.value = res.hits.length === LIMIT
-		} finally {
-			loading.value = false
-		}
+		list.filter = { ...list.filter, skip: list.items.length }
 	}
 
 	const clear = () => {
@@ -79,6 +67,12 @@
 	}
 
 	const debouncedRun = useDebounceFn(run, 250)
+
+
+	// COMPUTED
+	const loading = computed(() => started.value && list.loading)
+
+	const hasMore = computed(() => list.items.length < (list.count || 0))
 
 
 	// EVENTS
@@ -131,11 +125,11 @@
 
 			<div class="search__bottom">
 				<div v-if="searched" class="search__results">
-					<p v-if="count" class="search__meta">{{ t('ResultsFor') }} “{{ query.trim() }}”</p>
+					<p v-if="list.count" class="search__meta">{{ t('ResultsFor') }} “{{ query.trim() }}”</p>
 
-					<div v-if="hits.length" class="search__grid">
+					<div v-if="list.items.length" class="search__grid">
 						<PagesSearchResultCard
-							v-for="hit in hits"
+							v-for="hit in list.items"
 							:key="hit.id"
 							:hit="hit"
 						/>

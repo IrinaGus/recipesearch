@@ -1,3 +1,5 @@
+import type { TListResponse } from './list'
+
 export type TRecipeIngredient = {
 	name: string
 	weight: string
@@ -55,7 +57,4 @@ export type TRecipeSearchHit = {
 	created_at: number
 }
 
-export type TRecipeSearchResult = {
-	hits: TRecipeSearchHit[]
-	count: number
-}
+export type TRecipeSearchResult = TListResponse<TRecipeSearchHit>

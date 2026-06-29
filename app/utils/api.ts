@@ -6,5 +6,5 @@ export const api = <TData = unknown>(request: NitroFetchRequest, opts: NitroFetc
 	const headers: Record<string, string> = { ...(opts.headers as Record<string, string> | undefined) }
 	if (token.value) headers['access-token'] = token.value
 
-	return $fetch(request, { ...opts, headers }) as Promise<TData>
+	return coreApi<TData>(request, { ...opts, headers })
 }

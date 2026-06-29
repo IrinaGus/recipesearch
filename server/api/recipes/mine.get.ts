@@ -1,8 +1,8 @@
-import type { TRecipe } from '#shared/types'
+import type { TParams, TResponse } from '#shared/types/api/recipes/mine.get'
 
-export default defineEventHandler(async (event): Promise<TRecipe[]> => {
+export default defineEventHandler(async (event): Promise<TResponse> => {
 	const user = await isAuthGetUser(event)
-	const { limit, skip } = extractLimitSkip(getQuery(event))
+	const { limit, skip } = extractLimitSkip(getQuery<TParams>(event))
 
 	return await getUserRecipes(user.id, { limit, skip })
 })

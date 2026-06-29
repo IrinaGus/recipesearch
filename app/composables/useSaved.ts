@@ -1,4 +1,5 @@
 import type { TSavedRecipe } from '#shared/types'
+import type { TResponse as TSavedResponse } from '#shared/types/api/saved/index.get'
 
 const LIMIT = 30
 
@@ -17,15 +18,16 @@ export const useSaved = () => {
 
 	const load = async () => {
 		if (!isLoggedIn.value) return
-		items.value = await api<TSavedRecipe[]>('/api/saved', { query: { limit: LIMIT, skip: 0 } })
-		hasMore.value = items.value.length === LIMIT
+		const res = await api<TSavedResponse>('/api/saved', { query: { limit: LIMIT, skip: 0 } })
+		items.value = res.items
+		hasMore.value = items.value.length < res.count
 		loaded.value = true
 	}
 
 	const loadMore = async () => {
-		const next = await api<TSavedRecipe[]>('/api/saved', { query: { limit: LIMIT, skip: items.value.length } })
-		items.value.push(...next)
-		hasMore.value = next.length === LIMIT
+		const res = await api<TSavedResponse>('/api/saved', { query: { limit: LIMIT, skip: items.value.length } })
+		items.value.push(...res.items)
+		hasMore.value = items.value.length < res.count
 	}
 
 	const isSaved = (recipeId: string) => savedIds.value.has(recipeId)

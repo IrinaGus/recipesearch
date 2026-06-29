@@ -1,5 +1,5 @@
 <script setup lang="ts">
-	import type { TRecipe } from '#shared/types'
+	import type { TRecipe, TSavedRecipe } from '#shared/types'
 
 
 	const LIMIT = 30
@@ -9,51 +9,71 @@
 	const { t } = useAnI18n()
 	const route = useRoute()
 	const router = useRouter()
-	const saved = useSaved()
 
 
 	// DATA
-	const mine = ref<TRecipe[]>([])
-	const mineHasMore = ref(false)
+	const mineList = useAnList<TRecipe, { limit: number, skip: number }>({
+		request: '/api/recipes/mine',
+		filter: { limit: LIMIT, skip: 0 }
+	})
+	const savedList = useAnList<TSavedRecipe, { limit: number, skip: number }>({
+		request: '/api/saved',
+		filter: { limit: LIMIT, skip: 0 }
+	})
 	const searchMine = ref('')
 	const searchSaved = ref('')
-	const loading = ref(false)
 	const refSearch = ref<HTMLInputElement>()
 
 
 	// METHODS
 	const onDeleted = (id: string) => {
-		mine.value = mine.value.filter(r => r.id !== id)
+		const index = mineList.items.findIndex(r => r.id === id)
+		if (index === -1) return
+
+		mineList.items.splice(index, 1)
+		if (mineList.count) mineList.count -= 1
 	}
 
-	const matchesRecipe = (recipe: TRecipe | undefined, query: string) => {
-		if (!recipe) return false
+	const onUnsaved = (recipeId: string) => {
+		const index = savedList.items.findIndex(s => s.recipe_id === recipeId)
+		if (index === -1) return
 
-		// match against every available language so the filter works regardless of UI locale
-		const haystack = Object.values(recipe.i18n || {})
-			.flatMap(c => c ? [c.title, c.description, ...c.ingredients.map(i => i.name)] : [])
-			.join(' ')
-			.toLowerCase()
-
-		return haystack.includes(query)
+		savedList.items.splice(index, 1)
+		if (savedList.count) savedList.count -= 1
 	}
 
-	const loadMore = async () => {
-		if (loading.value) return
+	// relevance score for the in-cabinet filter, checked across every language so it works
+	// regardless of UI locale: title word-prefix (4) > title substring (3) > description/ingredient (2).
+	// 0 = no match.
+	const scoreRecipe = (recipe: TRecipe | undefined, query: string) => {
+		if (!recipe) return 0
 
-		loading.value = true
+		let score = 0
+		for (const content of Object.values(recipe.i18n || {})) {
+			if (!content) continue
 
-		try {
-			if (tab.value === 'saved') {
-				await saved.loadMore()
-			} else {
-				const next = await api<TRecipe[]>('/api/recipes/mine', { query: { limit: LIMIT, skip: mine.value.length } })
-				mine.value.push(...next)
-				mineHasMore.value = next.length === LIMIT
-			}
-		} finally {
-			loading.value = false
+			const title = content.title.toLowerCase()
+			if (title.split(/[\s-]+/).some(word => word.startsWith(query))) score = Math.max(score, 4)
+			else if (title.includes(query)) score = Math.max(score, 3)
+
+			if (content.description.toLowerCase().includes(query)) score = Math.max(score, 2)
+			if (content.ingredients.some(i => i.name.toLowerCase().includes(query))) score = Math.max(score, 2)
 		}
+
+		return score
+	}
+
+	const scoreSaved = (item: TSavedRecipe, query: string) => {
+		const notesScore = (item.notes || '').toLowerCase().includes(query) ? 1 : 0
+
+		return Math.max(scoreRecipe(item.recipe, query), notesScore)
+	}
+
+	const loadMore = () => {
+		if (loadMoreLoading.value) return
+
+		const list = tab.value === 'saved' ? savedList : mineList
+		list.filter = { ...list.filter, skip: list.items.length }
 	}
 
 	const clearSearch = () => {
@@ -86,27 +106,38 @@
 		}
 	})
 
-	const hasItems = computed(() => tab.value === 'saved' ? saved.items.value.length > 0 : mine.value.length > 0)
+	const hasItems = computed(() => (tab.value === 'saved' ? savedList : mineList).items.length > 0)
 
 	const filteredMine = computed(() => {
 		const query = searchMine.value.trim().toLowerCase()
-		if (!query) return mine.value
+		if (!query) return mineList.items
 
-		return mine.value.filter(recipe => matchesRecipe(recipe, query))
+		return mineList.items
+			.map(recipe => ({ recipe, score: scoreRecipe(recipe, query) }))
+			.filter(entry => entry.score > 0)
+			.sort((a, b) => b.score - a.score)
+			.map(entry => entry.recipe)
 	})
 
 	const filteredSaved = computed(() => {
 		const query = searchSaved.value.trim().toLowerCase()
-		if (!query) return saved.items.value
+		if (!query) return savedList.items
 
-		return saved.items.value.filter(item => matchesRecipe(item.recipe, query) || (item.notes || '').toLowerCase().includes(query))
+		return savedList.items
+			.map(item => ({ item, score: scoreSaved(item, query) }))
+			.filter(entry => entry.score > 0)
+			.sort((a, b) => b.score - a.score)
+			.map(entry => entry.item)
 	})
 
 	const showLoadMore = computed(() => {
 		if (search.value.trim()) return false
 
-		return tab.value === 'saved' ? saved.hasMore.value : mineHasMore.value
+		const list = tab.value === 'saved' ? savedList : mineList
+		return list.items.length < (list.count || 0)
 	})
+
+	const loadMoreLoading = computed(() => (tab.value === 'saved' ? savedList : mineList).loading)
 
 
 	// EVENTS
@@ -121,9 +152,8 @@
 
 
 	// INIT
-	mine.value = await api<TRecipe[]>('/api/recipes/mine', { query: { limit: LIMIT, skip: 0 } })
-	mineHasMore.value = mine.value.length === LIMIT
-	if (!saved.loaded.value) await saved.load()
+	await asyncInit(mineList.init)
+	await asyncInit(savedList.init)
 </script>
 
 <template>
@@ -145,7 +175,7 @@
 						@click="tab = 'mine'"
 					>
 						{{ t('MyRecipes') }}
-						<span v-if="mine.length" class="cabinet__count">{{ mine.length }}</span>
+						<span v-if="mineList.count" class="cabinet__count">{{ mineList.count }}</span>
 					</button>
 					<button
 						class="cabinet__tab"
@@ -153,7 +183,7 @@
 						@click="tab = 'saved'"
 					>
 						{{ t('SavedRecipes') }}
-						<span v-if="saved.items.value.length" class="cabinet__count">{{ saved.items.value.length }}</span>
+						<span v-if="savedList.count" class="cabinet__count">{{ savedList.count }}</span>
 					</button>
 				</div>
 
@@ -183,20 +213,20 @@
 				<div v-if="filteredMine.length" class="cabinet__grid">
 					<PagesCabinetRecipeCard v-for="recipe in filteredMine" :key="recipe.id" :recipe="recipe" @deleted="onDeleted" />
 				</div>
-				<p v-else-if="mine.length" class="cabinet__empty">{{ t('NoResults') }}</p>
+				<p v-else-if="mineList.items.length" class="cabinet__empty">{{ t('NoResults') }}</p>
 				<p v-else class="cabinet__empty">{{ t('NoRecipesYet') }}</p>
 			</div>
 
 			<div v-else>
 				<div v-if="filteredSaved.length" class="cabinet__grid">
-					<PagesCabinetSavedCard v-for="item in filteredSaved" :key="item.id" :item="item" />
+					<PagesCabinetSavedCard v-for="item in filteredSaved" :key="item.id" :item="item" @unsaved="onUnsaved" />
 				</div>
-				<p v-else-if="saved.items.value.length" class="cabinet__empty">{{ t('NoResults') }}</p>
+				<p v-else-if="savedList.items.length" class="cabinet__empty">{{ t('NoResults') }}</p>
 				<p v-else class="cabinet__empty">{{ t('NoSavedYet') }}</p>
 			</div>
 
 			<div v-if="showLoadMore" class="cabinet__more">
-				<UIButton variant="white" :loading="loading" @click="loadMore">{{ t('LoadMore') }}</UIButton>
+				<UIButton variant="white" :loading="loadMoreLoading" @click="loadMore">{{ t('LoadMore') }}</UIButton>
 			</div>
 		</div>
 	</section>

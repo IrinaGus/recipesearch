@@ -9,6 +9,9 @@
 	}
 
 
+	const emit = defineEmits(['unsaved'])
+
+
 	const props = defineProps<TProps>()
 
 
@@ -26,7 +29,10 @@
 		await saved.updateNotes(props.item.recipe_id, notes.value)
 	}, 600)
 
-	const remove = () => saved.unsave(props.item.recipe_id)
+	const remove = async () => {
+		await saved.unsave(props.item.recipe_id)
+		emit('unsaved', props.item.recipe_id)
+	}
 
 
 	// COMPUTED

@@ -7,7 +7,7 @@ export const searchRecipes = async (query: string, opts: { limit: number, skip: 
 	})
 
 	return {
-		hits: res.hits,
+		items: res.hits,
 		count: res.estimatedTotalHits
 	}
 }
