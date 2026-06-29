@@ -4,7 +4,7 @@ export const updateSavedNotes = async (userId: string, recipeId: string, notes: 
 	const saved = await SchemaSavedRecipe.findOneAndUpdate(
 		{ user_id: userId, recipe_id: recipeId },
 		{ notes },
-		{ new: true }
+		{ returnDocument: 'after' }
 	)
 	if (!saved) throw returnError(404)
 
