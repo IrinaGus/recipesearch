@@ -13,7 +13,7 @@
 
 
 	// USE
-	const { t } = useAnI18n()
+	const { t, lang } = useAnI18n()
 	const saved = useSaved()
 
 
@@ -27,15 +27,19 @@
 	}, 600)
 
 	const remove = () => saved.unsave(props.item.recipe_id)
+
+
+	// COMPUTED
+	const content = computed(() => props.item.recipe ? recipeContent(props.item.recipe, lang.value) : null)
 </script>
 
 <template>
 	<div class="card --card">
-		<NuxtLink :to="`/recipe/${props.item.recipe_id}?from=saved`" class="card__photo">
+		<NuxtLink :to="`/recipe/${props.item.recipe_id}`" class="card__photo">
 			<NuxtImg
 				v-if="props.item.recipe?.photos?.length"
 				:src="props.item.recipe.photos[0]"
-				:alt="props.item.recipe?.title"
+				:alt="content?.title"
 				class="card__img"
 				loading="lazy"
 			/>
@@ -46,8 +50,8 @@
 
 		<div class="card__body">
 			<div class="card__head">
-				<NuxtLink :to="`/recipe/${props.item.recipe_id}?from=saved`" class="card__title">
-					{{ props.item.recipe?.title }}
+				<NuxtLink :to="`/recipe/${props.item.recipe_id}`" class="card__title">
+					{{ content?.title }}
 				</NuxtLink>
 				<button type="button" class="card__remove" :title="t('Unsave')" @click="remove">
 					<Icon name="heroicons:bookmark-slash" />
@@ -83,11 +87,15 @@
 
 	.card__photo {
 		display: block;
+		position: relative;
 		aspect-ratio: 4 / 3;
+		overflow: hidden;
 		background: var(--Color-CreamDark);
 	}
 
 	.card__img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;

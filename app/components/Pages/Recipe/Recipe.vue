@@ -3,8 +3,9 @@
 
 
 	// USE
-	const { t } = useAnI18n()
+	const { t, lang } = useAnI18n()
 	const route = useRoute()
+	const router = useRouter()
 	const { user, isLoggedIn } = useAuth()
 	const saved = useSaved()
 	const toast = useToast()
@@ -69,8 +70,23 @@
 		lightboxOpen.value = true
 	}
 
+	// "Back" returns to the actual previous page — search keeps its query, the cabinet
+	// keeps its tab — instead of guessing a destination from the recipe's saved/author state
+	const onBack = (e: MouseEvent) => {
+		// let the browser handle modified clicks (open in new tab)
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+
+		if (import.meta.client && window.history.state?.back) {
+			e.preventDefault()
+			router.back()
+		}
+		// no in-app history (opened directly) → fall through to the link's :to
+	}
+
 
 	// COMPUTED
+	const content = computed(() => recipe.data ? recipeContent(recipe.data, lang.value) : { title: '', description: '', ingredients: [], steps: [] })
+
 	const id = computed(() => route.params.id as string)
 
 	const isAuthor = computed(() => !!user.value && recipe.data?.author_id === user.value.id)
@@ -78,18 +94,6 @@
 	const isSaved = computed(() => saved.isSaved(id.value))
 
 	const currentSaved = computed(() => saved.items.value.find(s => s.recipe_id === id.value))
-
-	const backTo = computed(() => {
-		// Явный источник перехода имеет приоритет
-		if (route.query.from === 'saved') return '/cabinet?tab=saved'
-		if (route.query.from === 'mine') return '/cabinet?tab=mine'
-
-		// Иначе ориентируемся на состояние рецепта (открыт по прямой ссылке/из поиска)
-		if (isSaved.value) return '/cabinet?tab=saved'
-		if (isAuthor.value) return '/cabinet?tab=mine'
-
-		return '/search'
-	})
 
 
 	// INIT
@@ -106,7 +110,7 @@
 <template>
 	<article v-if="recipe.data" class="recipe -section">
 		<div class="recipe__inner -container">
-			<NuxtLink :to="backTo" class="recipe__back">
+			<NuxtLink to="/search" class="recipe__back" @click="onBack">
 				<Icon name="heroicons:arrow-left" />
 				{{ t('Back') }}
 			</NuxtLink>
@@ -114,7 +118,7 @@
 			<div class="recipe__layout">
 				<div class="recipe__main">
 					<div class="recipe__head__text">
-						<h1 class="recipe__title">{{ recipe.data.title }}</h1>
+						<h1 class="recipe__title">{{ content.title }}</h1>
 						<p class="recipe__author">{{ t('By') }} {{ recipe.data.author_name }}</p>
 
 						<div class="recipe__meta">
@@ -129,7 +133,7 @@
 						</div>
 					</div>
 
-					<p v-if="recipe.data.description" class="recipe__desc">{{ recipe.data.description }}</p>
+					<p v-if="content.description" class="recipe__desc">{{ content.description }}</p>
 
 					<div v-if="isSaved" class="recipe__notes --card">
 						<div class="recipe__notes__head">
@@ -166,20 +170,20 @@
 						</p>
 					</div>
 
-					<section v-if="recipe.data.ingredients.length" class="recipe__block">
+					<section v-if="content.ingredients.length" class="recipe__block">
 						<h2 class="recipe__block__title">{{ t('Ingredients') }}</h2>
 						<ul class="recipe__ingredients">
-							<li v-for="(item, index) in recipe.data.ingredients" :key="`ing${index}`" class="recipe__ingredient">
+							<li v-for="(item, index) in content.ingredients" :key="`ing${index}`" class="recipe__ingredient">
 								<span class="recipe__ingredient__name">{{ item.name }}</span>
 								<span v-if="item.weight" class="recipe__ingredient__weight">{{ item.weight }}</span>
 							</li>
 						</ul>
 					</section>
 
-					<section v-if="recipe.data.steps.length" class="recipe__block">
+					<section v-if="content.steps.length" class="recipe__block">
 						<h2 class="recipe__block__title">{{ t('Process') }}</h2>
 						<ol class="recipe__steps">
-							<li v-for="(step, index) in recipe.data.steps" :key="`step${index}`" class="recipe__step">
+							<li v-for="(step, index) in content.steps" :key="`step${index}`" class="recipe__step">
 								{{ step }}
 							</li>
 						</ol>
@@ -195,7 +199,7 @@
 					>
 						<NuxtImg
 							:src="recipe.data.photos[0]"
-							:alt="recipe.data.title"
+							:alt="content.title"
 							class="recipe__photo"
 						/>
 					</button>

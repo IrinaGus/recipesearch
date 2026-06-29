@@ -29,7 +29,9 @@
 	const matchesRecipe = (recipe: TRecipe | undefined, query: string) => {
 		if (!recipe) return false
 
-		const haystack = [recipe.title, recipe.description, ...recipe.ingredients.map(i => i.name)]
+		// match against every available language so the filter works regardless of UI locale
+		const haystack = Object.values(recipe.i18n || {})
+			.flatMap(c => c ? [c.title, c.description, ...c.ingredients.map(i => i.name)] : [])
 			.join(' ')
 			.toLowerCase()
 

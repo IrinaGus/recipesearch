@@ -4,7 +4,12 @@ export const ensureRecipesIndex = async () => {
 	await client.createIndex(RECIPES_INDEX, { primaryKey: 'id' }).catch(() => {})
 
 	await recipesIndex().updateSettings({
-		searchableAttributes: ['title', 'ingredients', 'description', 'author_name'],
+		searchableAttributes: [
+			'i18n.ru.title', 'i18n.en.title',
+			'i18n.ru.ingredients', 'i18n.en.ingredients',
+			'i18n.ru.description', 'i18n.en.description',
+			'author_name'
+		],
 		filterableAttributes: ['author_id'],
 		sortableAttributes: ['created_at'],
 		rankingRules: ['words', 'typo', 'proximity', 'attribute', 'exactness'],

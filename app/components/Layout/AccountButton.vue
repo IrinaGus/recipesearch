@@ -24,11 +24,27 @@
 	// DATA
 	const refRoot = ref<HTMLElement>()
 	const open = ref(false)
+	let closeTimer: ReturnType<typeof setTimeout> | undefined
 
 
 	// METHODS
 	const toggle = () => {
 		open.value = !open.value
+	}
+
+	// hover-open only where hovering is real (desktop) — touch fires a synthetic
+	// mouseenter on tap that would otherwise flicker against the click handler
+	const canHover = () => import.meta.client && window.matchMedia('(hover: hover)').matches
+
+	const openMenu = () => {
+		if (!canHover()) return
+		if (closeTimer) clearTimeout(closeTimer)
+		open.value = true
+	}
+
+	const closeSoon = () => {
+		if (!canHover()) return
+		closeTimer = setTimeout(() => { open.value = false }, 120)
 	}
 
 	const onLogout = () => {
@@ -50,6 +66,10 @@
 	onClickOutside(refRoot, () => {
 		open.value = false
 	})
+
+	onUnmounted(() => {
+		if (closeTimer) clearTimeout(closeTimer)
+	})
 </script>
 
 <template>
@@ -59,7 +79,7 @@
 		</span>
 	</NuxtLink>
 
-	<div v-else ref="refRoot" class="account">
+	<div v-else ref="refRoot" class="account" @mouseenter="openMenu" @mouseleave="closeSoon">
 		<button
 			class="account__btn"
 			:class="{ '-active': open }"
@@ -73,23 +93,21 @@
 			</span>
 		</button>
 
-		<transition name="account-pop">
-			<div v-if="open" class="account__pop">
-				<span class="account__avatar">
-					<span v-if="letter" class="account__avatar__letter">{{ letter }}</span>
-					<Icon v-else name="heroicons:user" class="account__avatar__icon" />
-				</span>
+		<div class="account__pop" :class="{ '-open': open }">
+			<span class="account__avatar">
+				<span v-if="letter" class="account__avatar__letter">{{ letter }}</span>
+				<Icon v-else name="heroicons:user" class="account__avatar__icon" />
+			</span>
 
-				<p class="account__greeting">{{ t('Greeting', { name: user?.name }) }}</p>
+			<p class="account__greeting">{{ t('Greeting', { name: user?.name }) }}</p>
 
-				<NuxtLink :to="nav.to" class="account__nav" @click="open = false">{{ t(nav.key) }}</NuxtLink>
+			<NuxtLink :to="nav.to" class="account__nav" @click="open = false">{{ t(nav.key) }}</NuxtLink>
 
-				<button class="account__logout" @click="onLogout">
-					<Icon name="heroicons:arrow-right-start-on-rectangle" class="account__logout__icon" />
-					{{ t('Logout') }}
-				</button>
-			</div>
-		</transition>
+			<button class="account__logout" @click="onLogout">
+				<Icon name="heroicons:arrow-right-start-on-rectangle" class="account__logout__icon" />
+				{{ t('Logout') }}
+			</button>
+		</div>
 	</div>
 </template>
 
@@ -181,6 +199,20 @@
 		border-radius: var(--Radius-Lg);
 		box-shadow: var(--Shadow-Md);
 		text-align: center;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(-6px);
+		pointer-events: none;
+		/* visibility flips instantly (0s) — delayed on close so the fade-out is seen, immediate on open */
+		transition: opacity var(--Transition-Base), transform var(--Transition-Base), visibility 0s var(--Transition-Base);
+
+		&.-open {
+			opacity: 1;
+			visibility: visible;
+			transform: none;
+			pointer-events: auto;
+			transition: opacity var(--Transition-Base), transform var(--Transition-Base), visibility 0s;
+		}
 
 		&::before {
 			content: '';
@@ -193,6 +225,16 @@
 			border-left: 1px solid var(--Color-Border);
 			border-top: 1px solid var(--Color-Border);
 			transform: rotate(45deg);
+		}
+
+		/* invisible bridge over the gap to the button so hover doesn't drop between them */
+		&::after {
+			content: '';
+			position: absolute;
+			top: -12px;
+			left: 0;
+			right: 0;
+			height: 12px;
 		}
 	}
 
@@ -271,16 +313,5 @@
 
 	.account__logout__icon {
 		font-size: 16px;
-	}
-
-	.account-pop-enter-active,
-	.account-pop-leave-active {
-		transition: opacity var(--Transition-Base), transform var(--Transition-Base);
-	}
-
-	.account-pop-enter-from,
-	.account-pop-leave-to {
-		opacity: 0;
-		transform: translateY(-6px);
 	}
 </style>

@@ -11,7 +11,7 @@ export default defineEventHandler(async (event): Promise<TResponse> => {
 	if (recipe.author_id.toString() !== user.id) throw returnError(403)
 
 	const body = await readBody<TParams>(event)
-	retainAllowedUpdateKeys(body, ['title', 'description', 'ingredients', 'steps', 'photos', 'servings', 'cook_time'])
+	retainAllowedUpdateKeys(body, ['lang', 'title', 'description', 'ingredients', 'steps', 'photos', 'servings', 'cook_time'])
 
 	return await updateRecipe(id, body)
 })

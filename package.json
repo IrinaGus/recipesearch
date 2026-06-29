@@ -10,6 +10,7 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "reindex": "node --env-file=.env --experimental-strip-types scripts/reindex.ts",
+    "migrate": "node --env-file=.env --experimental-strip-types scripts/migrateBilingual.ts",
     "seed": "node --env-file=.env --experimental-strip-types scripts/seed.ts"
   },
   "dependencies": {

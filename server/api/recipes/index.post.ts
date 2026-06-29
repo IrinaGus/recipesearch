@@ -6,7 +6,7 @@ export default defineEventHandler(async (event): Promise<TResponse> => {
 	const body = await readBody<TParams>(event)
 	if (!body?.title?.trim()) throw returnError(400)
 
-	retainAllowedUpdateKeys(body, ['title', 'description', 'ingredients', 'steps', 'photos', 'servings', 'cook_time'])
+	retainAllowedUpdateKeys(body, ['lang', 'title', 'description', 'ingredients', 'steps', 'photos', 'servings', 'cook_time'])
 
 	return await addRecipe(body, { id: user.id, name: user.name })
 })

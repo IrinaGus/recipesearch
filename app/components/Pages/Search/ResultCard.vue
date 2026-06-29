@@ -12,7 +12,11 @@
 
 
 	// USE
-	const { t } = useAnI18n()
+	const { t, lang } = useAnI18n()
+
+
+	// COMPUTED
+	const content = computed(() => hitContent(props.hit, lang.value))
 </script>
 
 <template>
@@ -21,7 +25,7 @@
 			<NuxtImg
 				v-if="props.hit.photo"
 				:src="props.hit.photo"
-				:alt="props.hit.title"
+				:alt="content.title"
 				class="card__img"
 				loading="lazy"
 			/>
@@ -31,8 +35,8 @@
 		</div>
 
 		<div class="card__body">
-			<h3 class="card__title">{{ props.hit.title }}</h3>
-			<p class="card__desc">{{ props.hit.description }}</p>
+			<h3 class="card__title">{{ content.title }}</h3>
+			<p class="card__desc">{{ content.description }}</p>
 			<p class="card__author">{{ t('By') }} {{ props.hit.author_name }}</p>
 		</div>
 	</NuxtLink>
@@ -53,11 +57,15 @@
 	}
 
 	.card__photo {
+		position: relative;
 		aspect-ratio: 4 / 3;
+		overflow: hidden;
 		background: var(--Color-CreamDark);
 	}
 
 	.card__img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
@@ -78,6 +86,7 @@
 		flex-direction: column;
 		gap: 6px;
 		padding: 18px 20px 22px;
+		flex: 1;
 	}
 
 	.card__title {
@@ -96,7 +105,7 @@
 	}
 
 	.card__author {
-		margin-top: 4px;
+		margin-top: auto;
 		font-size: 13px;
 		color: var(--Color-OrangeDark);
 	}

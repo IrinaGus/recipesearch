@@ -1,5 +1,5 @@
 <script setup lang="ts">
-	import type { TRecipe, TRecipeInput, TRecipeIngredient } from '#shared/types'
+	import type { TRecipe, TRecipeInput, TRecipeIngredient, TRecipeLang } from '#shared/types'
 	import type { TResponse as TUploadResponse } from '#shared/types/api/upload.post'
 
 
@@ -35,7 +35,7 @@
 
 
 	// USE
-	const { t } = useAnI18n(translate)
+	const { t, lang } = useAnI18n(translate)
 	const toast = useToast()
 
 
@@ -50,6 +50,9 @@
 	const ingredients = ref<TRecipeIngredient[]>([{ name: '', weight: '' }])
 	const steps = ref<string[]>([''])
 	const photos = ref<string[]>([])
+
+	// new recipes are authored in the current UI language; on edit we keep the recipe's own language
+	const recipeLang = ref<TRecipeLang>(lang.value === 'en' ? 'en' : 'ru')
 
 	const loading = ref(false)
 	const uploading = ref(false)
@@ -89,6 +92,7 @@
 	}
 
 	const buildPayload = (): Partial<TRecipeInput> => ({
+		lang: recipeLang.value,
 		title: form.state.title,
 		description: form.state.description,
 		servings: form.state.servings,
@@ -137,16 +141,18 @@
 	// INIT
 	if (isEdit.value) {
 		const recipe = await api<TRecipe>(`/api/recipes/${props.id}`)
+		recipeLang.value = recipe.lang
+		const c = recipeContent(recipe, recipe.lang)
 		form.merge({
-			title: recipe.title,
-			description: recipe.description,
+			title: c.title,
+			description: c.description,
 			servings: recipe.servings,
 			cook_time: recipe.cook_time
 		})
-		ingredients.value = recipe.ingredients.length
-			? recipe.ingredients.map(i => ({ ...i }))
+		ingredients.value = c.ingredients.length
+			? c.ingredients.map(i => ({ ...i }))
 			: [{ name: '', weight: '' }]
-		steps.value = recipe.steps.length ? [...recipe.steps] : ['']
+		steps.value = c.steps.length ? [...c.steps] : ['']
 		photos.value = [...recipe.photos]
 	}
 

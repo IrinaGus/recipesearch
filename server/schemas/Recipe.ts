@@ -1,5 +1,5 @@
 import mongoose, { Schema, type InferRawDocType, type HydratedDocument } from 'mongoose'
-import type { TRecipe } from '#shared/types'
+import type { TRecipe, TRecipeContent, TRecipeLang } from '#shared/types'
 
 // TYPES
 const ingredientSchema = new Schema({
@@ -7,11 +7,16 @@ const ingredientSchema = new Schema({
 	weight: { type: String, default: '' }
 }, { _id: false })
 
-const schemaDefinition = {
-	title: { type: String, required: true },
+// translatable bundle — one per language, stored under i18n.<lang>
+const contentSchema = new Schema({
+	title: { type: String, default: '' },
 	description: { type: String, default: '' },
 	ingredients: { type: [ingredientSchema], default: [] },
-	steps: { type: [String], default: [] },
+	steps: { type: [String], default: [] }
+}, { _id: false })
+
+const schemaDefinition = {
+	lang: { type: String, default: 'ru' },
 	photos: { type: [String], default: [] },
 	servings: { type: Number, default: 0 },
 	cook_time: { type: Number, default: 0 },
@@ -20,6 +25,7 @@ const schemaDefinition = {
 } as const
 type TDoc = InferRawDocType<typeof schemaDefinition> & {
 	id: string
+	i18n: Partial<Record<TRecipeLang, TRecipeContent>>
 	created_at: Date
 	updated_at: Date
 }
@@ -32,9 +38,11 @@ type TModel = mongoose.Model<TDoc, {}, {}, {}, TSchemaRecipe>
 // SCHEMA
 const schema = new Schema<TDoc, TModel>({
 	...schemaDefinition,
-	ingredients: { type: [ingredientSchema], default: [] },
-	steps: { type: [String], default: [] },
-	photos: { type: [String], default: [] }
+	photos: { type: [String], default: [] },
+	i18n: {
+		ru: { type: contentSchema },
+		en: { type: contentSchema }
+	}
 }, {
 	id: true,
 	versionKey: false,

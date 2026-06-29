@@ -13,12 +13,13 @@
 
 
 	// DATA
-	const query = ref('')
-	const hits = ref<TRecipeSearchHit[]>([])
-	const count = ref(0)
-	const hasMore = ref(false)
+	// App-level state so the search survives a language switch (layout remounts on :key="lang")
+	const query = useState('search:query', () => '')
+	const hits = useState<TRecipeSearchHit[]>('search:hits', () => [])
+	const count = useState('search:count', () => 0)
+	const hasMore = useState('search:hasMore', () => false)
+	const searched = useState('search:searched', () => false)
 	const loading = ref(false)
-	const searched = ref(false)
 	const refSearch = ref<HTMLInputElement>()
 
 

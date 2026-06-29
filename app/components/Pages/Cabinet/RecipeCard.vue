@@ -15,7 +15,7 @@
 
 
 	// USE
-	const { t } = useAnI18n()
+	const { t, lang } = useAnI18n()
 	const toast = useToast()
 	const confirm = useConfirm()
 
@@ -41,15 +41,19 @@
 			loading.value = false
 		}
 	}
+
+
+	// COMPUTED
+	const content = computed(() => recipeContent(props.recipe, lang.value))
 </script>
 
 <template>
 	<div class="card --card">
-		<NuxtLink :to="`/recipe/${props.recipe.id}?from=mine`" class="card__photo">
+		<NuxtLink :to="`/recipe/${props.recipe.id}`" class="card__photo">
 			<NuxtImg
 				v-if="props.recipe.photos.length"
 				:src="props.recipe.photos[0]"
-				:alt="props.recipe.title"
+				:alt="content.title"
 				class="card__img"
 				loading="lazy"
 			/>
@@ -59,8 +63,8 @@
 		</NuxtLink>
 
 		<div class="card__body">
-			<NuxtLink :to="`/recipe/${props.recipe.id}?from=mine`" class="card__title">{{ props.recipe.title }}</NuxtLink>
-			<p v-if="props.recipe.description" class="card__desc">{{ props.recipe.description }}</p>
+			<NuxtLink :to="`/recipe/${props.recipe.id}`" class="card__title">{{ content.title }}</NuxtLink>
+			<p v-if="content.description" class="card__desc">{{ content.description }}</p>
 
 			<div class="card__actions">
 				<NuxtLink :to="`/recipe/${props.recipe.id}/edit`" class="card__action">
@@ -95,11 +99,15 @@
 
 	.card__photo {
 		display: block;
+		position: relative;
 		aspect-ratio: 4 / 3;
+		overflow: hidden;
 		background: var(--Color-CreamDark);
 	}
 
 	.card__img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
